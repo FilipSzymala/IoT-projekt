@@ -1,0 +1,85 @@
+name: iot-lab
+
+services:
+  mosquitto:
+    extends:
+      file: zadanie1-iot/docker-compose.yml
+      service: mosquitto
+
+  simulator:
+    extends:
+      file: zadanie1-iot/docker-compose.yml
+      service: simulator
+
+  aggregator:
+    extends:
+      file: zadanie1-iot/docker-compose.yml
+      service: aggregator
+    environment:
+      WEATHER_SUMMARY_TOPIC: iot/fszymala/weather/summary
+
+  backend:
+    build: ./zadanie2-iot/zadanie2-iot/backend
+    environment:
+      MQTT_HOST: mosquitto
+      WEATHER_SUMMARY_TOPIC: iot/fszymala/weather/summary
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, python, -c, 'import json, sys, urllib.request; sys.exit(not json.load(urllib.request.urlopen("http://127.0.0.1:8000/api/state", timeout=2))["ready"])']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  prometheus:
+    extends:
+      file: zadanie1-iot/docker-compose.yml
+      service: prometheus
+    volumes:
+      - ./infra/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+
+  mailpit:
+    extends:
+      file: zadanie1-iot/docker-compose.yml
+      service: mailpit
+
+  grafana:
+    extends:
+      file: zadanie1-iot/docker-compose.yml
+      service: grafana
+    environment:
+      GF_SERVER_ROOT_URL: http://localhost:${DASHBOARD_PORT:-8080}/grafana/
+      GF_SERVER_SERVE_FROM_SUB_PATH: 'true'
+      GF_AUTH_ANONYMOUS_ENABLED: 'true'
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:3000/grafana/api/health']
+    ports: !reset []
+    volumes: !override
+      - grafana-data:/var/lib/grafana
+      - ./zadanie1-iot/monitoring/grafana/provisioning/alerting:/etc/grafana/provisioning/alerting:ro
+      - ./zadanie1-iot/monitoring/grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./zadanie1-iot/monitoring/grafana/provisioning/datasources/prometheus.yml:/etc/grafana/provisioning/datasources/prometheus.yml:ro
+      - ./infra/room-datasource.yml:/etc/grafana/provisioning/datasources/room.yml:ro
+      - ./zadanie1-iot/monitoring/grafana/dashboards/pogodynka.json:/var/lib/grafana/dashboards/pogodynka.json:ro
+      - ./zadanie2-iot/zadanie2-iot/monitoring/dashboards/room.json:/var/lib/grafana/dashboards/room.json:ro
+
+  dashboard:
+    extends:
+      file: zadanie2-iot/zadanie2-iot/compose.yaml
+      service: dashboard
+    volumes:
+      - ./zadanie3-iot:/opt/analiza:ro
+
+  analiza:
+    profiles: [analiza]
+    build: ./zadanie3-iot
+    volumes:
+      - ./zadanie3-iot:/analysis
+
+volumes:
+  prometheus-data:
+  grafana-data:
+  mailpit-data:

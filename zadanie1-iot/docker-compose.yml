@@ -1,0 +1,105 @@
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    ports:
+      - '127.0.0.1:1883:1883'
+    volumes:
+      - ./monitoring/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    healthcheck:
+      test: ['CMD', 'mosquitto_pub', '-h', 'localhost', '-t', 'healthcheck', '-m', 'ok']
+      interval: 3s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.11.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=30d
+      - --web.enable-otlp-receiver
+      - --query.lookback-delta=20s
+    ports:
+      - '127.0.0.1:9090:9090'
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:v1.27.0
+    ports:
+      - '127.0.0.1:8025:8025'
+    environment:
+      MP_DATABASE: /data/mailpit.db
+    volumes:
+      - mailpit-data:/data
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:13.3.2
+    depends_on:
+      - prometheus
+      - mailpit
+    ports:
+      - '127.0.0.1:3000:3000'
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      GF_ANALYTICS_REPORTING_ENABLED: 'false'
+      GF_ANALYTICS_CHECK_FOR_UPDATES: 'false'
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: 'false'
+      GF_SMTP_ENABLED: 'true'
+      GF_SMTP_HOST: ${SMTP_HOST:-mailpit:1025}
+      GF_SMTP_USER: ${SMTP_USER:-}
+      GF_SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      GF_SMTP_FROM_ADDRESS: ${SMTP_FROM_ADDRESS:-alerts@pogodynka.local}
+      GF_SMTP_FROM_NAME: Pogodynka
+      GF_SMTP_STARTTLS_POLICY: ${SMTP_STARTTLS_POLICY:-NoStartTLS}
+      ALERT_EMAIL: ${ALERT_EMAIL:-operator@example.test}
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:3000/api/health']
+      interval: 5s
+      timeout: 3s
+      retries: 24
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    restart: unless-stopped
+
+  aggregator:
+    build: .
+    command: ['python', 'agregator.py']
+    environment:
+      MQTT_BROKER: mosquitto
+      MQTT_PORT: '1883'
+      MQTT_TOPIC_PREFIX: iot/fszymala/weather
+      OTEL_EXPORTER_OTLP_METRICS_ENDPOINT: http://prometheus:9090/api/v1/otlp/v1/metrics
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+      prometheus:
+        condition: service_started
+    restart: unless-stopped
+
+  simulator:
+    build: .
+    working_dir: /app/weather-simulator
+    command: ['python', '__main__.py']
+    environment:
+      MQTT_BROKER: mosquitto
+      MQTT_PORT: '1883'
+      MQTT_TOPIC_PREFIX: iot/fszymala/weather
+      SIMULATOR_INTERVAL: ${SIMULATOR_INTERVAL:-5}
+      TZ: ${TZ:-Europe/Warsaw}
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  grafana-data:
+  prometheus-data:
+  mailpit-data:

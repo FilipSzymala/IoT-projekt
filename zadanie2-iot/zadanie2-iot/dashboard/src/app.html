@@ -1,0 +1,106 @@
+@let live = snapshot();
+<header class="topbar">
+  <span class="brand">Inteligentny pokój <small>IoT</small></span>
+  <span class="status" [class.online]="live" role="status">
+    {{ live ? 'System online' : connecting() ? 'Łączenie' : 'Brak aktualnych danych' }}
+  </span>
+</header>
+
+<main>
+  @if (integrated()) {
+    <nav aria-label="Zadania IoT">
+      <a href="/grafana/d/fiphwsj/pogodynka">1. Pogodynka</a>
+      <a href="/" aria-current="page">2. Inteligentny pokój</a>
+      <a href="/analiza/">3. Prognoza PM2.5</a>
+    </nav>
+  }
+  <div class="intro">
+    <div>
+      <h1>Klimat w pokoju</h1>
+      <p>Bieżące pomiary i stan automatyki.</p>
+    </div>
+    <div class="presence">
+      <span>Obecność</span>
+      <strong>{{ live ? (live.sensors.presence ? 'Ktoś jest w domu' : 'Dom jest pusty') : 'Brak danych' }}</strong>
+    </div>
+  </div>
+
+  <section aria-labelledby="readings-heading">
+    <div class="section-heading">
+      <h2 id="readings-heading">Pomiary</h2>
+      @if (live) {
+        <span class="timestamp">Odczyt {{ formatTime(live.updated) }}</span>
+      }
+    </div>
+    <div class="metrics">
+      @for (metric of metrics; track metric.key) {
+        <article>
+          <h3>{{ metric.name }}</h3>
+          @if (live) {
+            <p class="reading">
+              {{ formatReading(live.sensors[metric.key]) }} <span>{{ metric.unit }}</span>
+            </p>
+          } @else {
+            <p class="unavailable">Brak danych</p>
+          }
+          <p class="note">{{ metric.note }}</p>
+        </article>
+      }
+    </div>
+  </section>
+
+  @if (integrated()) {
+    <section aria-labelledby="weather-heading">
+      <h2 id="weather-heading">Wpływ pogody na pokój</h2>
+      @if (live?.outdoor; as weather) {
+        <p>Na zewnątrz {{ formatReading(weather.temperature) }} °C i {{ formatReading(weather.humidity) }}% wilgotności. Aktywne stacje: {{ weather.active_devices }}/3.</p>
+        @if (live?.manual) {
+          <p>Trwa ręczny scenariusz. Po jego zakończeniu pokój ponownie zareaguje na pogodę.</p>
+        } @else {
+          <p>Temperatura i wilgotność w pokoju stopniowo reagują na te pomiary.</p>
+        }
+      } @else if (live) {
+        <p>Brak świeżych pomiarów zewnętrznych. {{ live.manual ? 'Trwa ręczny scenariusz.' : 'Działa symulacja pokojowa.' }}</p>
+      } @else {
+        <p>Oczekiwanie na połączenie z pokojem.</p>
+      }
+    </section>
+  }
+
+  <section aria-labelledby="devices-heading">
+    <h2 id="devices-heading">Urządzenia</h2>
+    <div class="devices">
+      @for (device of devices; track device.key) {
+        <article [class.active]="live?.devices?.[device.key]">
+          <h3>{{ device.name }}</h3>
+          <p class="device-state">
+            {{ live ? (live.devices[device.key] ? 'Pracuje' : 'Wyłączone') : 'Brak danych' }}
+          </p>
+          <p class="note">{{ device.rule }}</p>
+        </article>
+      }
+    </div>
+  </section>
+
+  <section class="controls" aria-labelledby="scenarios-heading">
+    <div>
+      <h2 id="scenarios-heading">Scenariusze</h2>
+      <p>Ustaw pomiary na 60 sekund, żeby sprawdzić reakcję urządzeń.</p>
+    </div>
+    <div>
+      <div class="buttons">
+        @for (scenario of scenarios; track scenario.name) {
+          <button type="button" [disabled]="!live || pending()" (click)="apply(scenario)">
+            {{ scenario.name }}
+          </button>
+        }
+      </div>
+      <p class="notice" role="status">{{ notice() }}</p>
+    </div>
+  </section>
+
+  <footer>
+    <span>Python / MQTT / Angular</span>
+    <a [href]="grafanaUrl">Grafana <span aria-hidden="true">↗</span></a>
+  </footer>
+</main>

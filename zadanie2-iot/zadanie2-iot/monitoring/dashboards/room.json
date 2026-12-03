@@ -1,0 +1,428 @@
+{
+  "uid": "inteligentny-pokoj",
+  "title": "Inteligentny pokój",
+  "description": "Odczyty z symulatora pokoju oraz reakcje urządzeń na zmiany warunków i obecności domownika.",
+  "schemaVersion": 39,
+  "version": 1,
+  "tags": ["IoT"],
+  "links": [
+    {"type": "link", "title": "Scenariusze pokoju", "url": "/../", "targetBlank": true, "icon": "external link"}
+  ],
+  "timezone": "browser",
+  "editable": true,
+  "graphTooltip": 1,
+  "time": {"from": "now-5m", "to": "now"},
+  "refresh": "5s",
+  "timepicker": {
+    "refresh_intervals": ["5s", "10s", "30s", "1m", "5m"]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Temperatura",
+      "type": "stat",
+      "description": "Klimatyzacja pracuje powyżej 28 °C, gdy domownik jest w domu.",
+      "gridPos": {"x": 0, "y": 0, "w": 6, "h": 4},
+      "datasource": {"type": "prometheus", "uid": "room-prometheus"},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "room_temperature_celsius{job=\"room\"}",
+          "legendFormat": "Temperatura",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "decimals": 1,
+          "color": {"mode": "fixed", "fixedColor": "#FF9830"},
+          "noValue": "Brak odczytu"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "horizontal"
+      }
+    },
+    {
+      "id": 2,
+      "title": "Wilgotność",
+      "type": "stat",
+      "description": "Poniżej 50% pracuje nawilżacz, a powyżej 60% osuszacz. Przy 50% i 60% oba są wyłączone.",
+      "gridPos": {"x": 6, "y": 0, "w": 6, "h": 4},
+      "datasource": {"type": "prometheus", "uid": "room-prometheus"},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "room_humidity_percent{job=\"room\"}",
+          "legendFormat": "Wilgotność",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "color": {"mode": "fixed", "fixedColor": "#5794F2"},
+          "noValue": "Brak odczytu"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "horizontal"
+      }
+    },
+    {
+      "id": 3,
+      "title": "Stężenie PM2.5",
+      "type": "stat",
+      "description": "Oczyszczacz włącza się powyżej demonstracyjnego progu 35 µg/m³.",
+      "gridPos": {"x": 12, "y": 0, "w": 6, "h": 4},
+      "datasource": {"type": "prometheus", "uid": "room-prometheus"},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "room_pm25_micrograms_per_cubic_meter{job=\"room\"}",
+          "legendFormat": "Stężenie PM2.5",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: µg/m³",
+          "decimals": 1,
+          "color": {"mode": "fixed", "fixedColor": "#B877D9"},
+          "noValue": "Brak odczytu"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "horizontal"
+      }
+    },
+    {
+      "id": 4,
+      "title": "Obecność",
+      "type": "stat",
+      "description": "Obecność domownika pozwala na uruchomienie klimatyzacji po przekroczeniu progu temperatury.",
+      "gridPos": {"x": 18, "y": 0, "w": 6, "h": 4},
+      "datasource": {"type": "prometheus", "uid": "room-prometheus"},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "room_presence{job=\"room\"}",
+          "legendFormat": "Obecność domownika",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "color": {"mode": "fixed", "fixedColor": "#73BF69"},
+          "noValue": "Brak odczytu",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {"text": "Poza domem", "color": "#6B7780", "index": 0},
+                "1": {"text": "W domu", "color": "#5794F2", "index": 1}
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "horizontal"
+      }
+    },
+    {
+      "id": 5,
+      "title": "Temperatura w czasie",
+      "type": "timeseries",
+      "description": "Klimatyzacja pracuje powyżej 28 °C, gdy domownik jest w domu.",
+      "gridPos": {"x": 0, "y": 4, "w": 8, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "room-prometheus"},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "room_temperature_celsius{job=\"room\"}",
+          "legendFormat": "Temperatura",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "decimals": 1,
+          "color": {"mode": "fixed", "fixedColor": "#FF9830"},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"value": null, "color": "transparent"},
+              {"value": 28, "color": "#F2CC0C"}
+            ]
+          },
+          "custom": {
+            "axisSoftMin": 18,
+            "axisSoftMax": 34,
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "spanNulls": false,
+            "showPoints": "auto",
+            "thresholdsStyle": {"mode": "dashed"}
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {"mode": "single"},
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false,
+          "calcs": []
+        }
+      }
+    },
+    {
+      "id": 6,
+      "title": "Wilgotność w czasie",
+      "type": "timeseries",
+      "description": "Poniżej 50% pracuje nawilżacz, a powyżej 60% osuszacz. Przy 50% i 60% oba są wyłączone.",
+      "gridPos": {"x": 8, "y": 4, "w": 8, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "room-prometheus"},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "room_humidity_percent{job=\"room\"}",
+          "legendFormat": "Wilgotność",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "color": {"mode": "fixed", "fixedColor": "#5794F2"},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"value": null, "color": "transparent"},
+              {"value": 50, "color": "#F2CC0C"},
+              {"value": 60, "color": "#F2CC0C"}
+            ]
+          },
+          "custom": {
+            "axisSoftMin": 30,
+            "axisSoftMax": 80,
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "spanNulls": false,
+            "showPoints": "auto",
+            "thresholdsStyle": {"mode": "dashed"}
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {"mode": "single"},
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false,
+          "calcs": []
+        }
+      }
+    },
+    {
+      "id": 7,
+      "title": "Stężenie PM2.5 w czasie",
+      "type": "timeseries",
+      "description": "Oczyszczacz włącza się powyżej demonstracyjnego progu 35 µg/m³.",
+      "gridPos": {"x": 16, "y": 4, "w": 8, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "room-prometheus"},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "room_pm25_micrograms_per_cubic_meter{job=\"room\"}",
+          "legendFormat": "Stężenie PM2.5",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: µg/m³",
+          "decimals": 1,
+          "color": {"mode": "fixed", "fixedColor": "#B877D9"},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"value": null, "color": "transparent"},
+              {"value": 35, "color": "#F2CC0C"}
+            ]
+          },
+          "custom": {
+            "axisSoftMin": 0,
+            "axisSoftMax": 50,
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "spanNulls": false,
+            "showPoints": "auto",
+            "thresholdsStyle": {"mode": "dashed"}
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {"mode": "single"},
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false,
+          "calcs": []
+        }
+      }
+    },
+    {
+      "id": 8,
+      "title": "Obecność i praca urządzeń",
+      "type": "state-timeline",
+      "description": "Wspólna oś czasu pokazuje, kiedy domownik był w domu i które urządzenia wtedy pracowały.",
+      "gridPos": {"x": 0, "y": 12, "w": 24, "h": 9},
+      "datasource": {"type": "prometheus", "uid": "room-prometheus"},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "room_presence{job=\"room\"}",
+          "legendFormat": "Domownik",
+          "instant": false,
+          "range": true
+        },
+        {
+          "refId": "B",
+          "expr": "room_device_on{job=\"room\",device=\"dehumidifier\"}",
+          "legendFormat": "Osuszacz",
+          "instant": false,
+          "range": true
+        },
+        {
+          "refId": "C",
+          "expr": "room_device_on{job=\"room\",device=\"humidifier\"}",
+          "legendFormat": "Nawilżacz",
+          "instant": false,
+          "range": true
+        },
+        {
+          "refId": "D",
+          "expr": "room_device_on{job=\"room\",device=\"purifier\"}",
+          "legendFormat": "Oczyszczacz",
+          "instant": false,
+          "range": true
+        },
+        {
+          "refId": "E",
+          "expr": "room_device_on{job=\"room\",device=\"ac\"}",
+          "legendFormat": "Klimatyzacja",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "fixed", "fixedColor": "#73BF69"},
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {"text": "Wyłączone", "color": "#6B7780", "index": 0},
+                "1": {"text": "Pracuje", "color": "#73BF69", "index": 1}
+              }
+            }
+          ],
+          "custom": {"fillOpacity": 80, "lineWidth": 0, "spanNulls": false}
+        },
+        "overrides": [
+          {
+            "matcher": {"id": "byFrameRefID", "options": "A"},
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {"text": "Poza domem", "color": "#6B7780", "index": 0},
+                      "1": {"text": "W domu", "color": "#5794F2", "index": 1}
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "mergeValues": true,
+        "showValue": "auto",
+        "alignValue": "center",
+        "rowHeight": 0.8,
+        "tooltip": {"mode": "single"},
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+apiVersion: 1
+contactPoints:
+  - orgId: 1
+    name: Weather Email
+    receivers:
+      - uid: weather-email
+        type: email
+        settings:
+          addresses: $ALERT_EMAIL
+        disableResolveMessage: false
+policies:
+  - orgId: 1
+    receiver: Weather Email
+    group_by: [grafana_folder, alertname]
+    group_wait: 10s
+    group_interval: 1m
+    repeat_interval: 4h
+groups:
+  - orgId: 1
+    name: Weather
+    folder: Pogodynka Alerts
+    interval: 10s
+    rules:
+      - uid: weather-offline
+        title: Weather system offline
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 60
+              to: 0
+            datasourceUid: prometheus
+            model:
+              datasource:
+                type: prometheus
+                uid: prometheus
+              editorMode: code
+              expr: 'max(last_over_time(weather_active_devices[20s])) or vector(0)'
+              instant: true
+              range: false
+              intervalMs: 5000
+              maxDataPoints: 43200
+              refId: A
+          - refId: B
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              type: threshold
+              refId: B
+              conditions:
+                - evaluator:
+                    params: [1]
+                    type: lt
+                  operator:
+                    type: and
+                  query:
+                    params: [B]
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 30s
+        annotations:
+          summary: System pogodowy jest niedostępny
+          description: Brak aktywnych urządzeń lub świeżych metryk aggregatora (20 s), ewentualnie błąd odczytu źródła danych.
+        labels:
+          severity: critical
+          system: weather
+        isPaused: false

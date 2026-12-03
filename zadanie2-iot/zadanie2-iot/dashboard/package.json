@@ -1,0 +1,21 @@
+{
+  "name": "room-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "ng build"
+  },
+  "dependencies": {
+    "@angular/core": "21.2.26",
+    "@angular/common": "21.2.26",
+    "@angular/compiler": "21.2.26",
+    "@angular/platform-browser": "21.2.26",
+    "rxjs": "7.8.2"
+  },
+  "devDependencies": {
+    "@angular/build": "21.2.30",
+    "@angular/cli": "21.2.30",
+    "typescript": "5.9.3",
+    "@angular/compiler-cli": "21.2.26"
+  }
+}

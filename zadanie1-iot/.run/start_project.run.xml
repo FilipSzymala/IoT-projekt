@@ -1,0 +1,7 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="start_project" type="CompoundRunConfigurationType">
+    <toRun name="start_agregator" type="PythonConfigurationType" />
+    <toRun name="start_sim" type="PythonConfigurationType" />
+    <method v="2" />
+  </configuration>
+</component>
